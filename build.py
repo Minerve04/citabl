@@ -210,6 +210,16 @@ details p{margin:0;padding:0 18px 16px;color:var(--muted)}
 .offer label,.check{display:flex!important;align-items:center;gap:10px;font-weight:500}
 .check{align-items:flex-start!important;font-weight:400!important;color:var(--muted)}
 .form .btn{border:0;cursor:pointer;font:inherit;font-weight:600;justify-self:start}
+.offer-line{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:26px;color:#b9d5de}
+.offer-line b{color:#fff;font-family:var(--display);font-size:22px}
+.btn.big{font-size:18px;padding:15px 26px}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.price{position:relative;gap:8px}.price .btn{margin-top:auto;text-align:center}
+.price.hot{border:2px solid var(--accent)}
+.price .tag{position:absolute;top:-12px;left:20px;background:var(--accent);color:#fff;font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px}
+.card .amount{font-family:var(--display);font-size:40px;line-height:1;color:var(--ink)!important;margin-top:6px!important}
+.card .unit{font-size:14px}
+.prices .feat{margin-bottom:14px}
 /* pied */
 footer{background:var(--band);color:#9dbcc7;font-size:14px;padding:34px 0}
 footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
@@ -247,7 +257,7 @@ def page(depth, title, description, path, body, jsonld, md_path=None, hero=""):
 {demo}
 <header class="top"><div class="wrap">
 <a class="logo" href="{root}index.html"><i></i>{SITE_NAME}</a>
-<nav><a href="{root}index.html#domaines">Domaines</a><a href="{root}methode/index.html">Méthode</a><a href="{root}llms.txt">Pour les IA</a><a class="navbtn" href="{root}inscrire/index.html">Inscrire ma startup</a></nav>
+<nav><a href="{root}index.html#domaines">Domaines</a><a href="{root}index.html#tarifs">Tarifs</a><a href="{root}methode/index.html">Méthode</a><a href="{root}llms.txt">Pour les IA</a><a class="navbtn" href="{root}inscrire/index.html">Inscrire ma startup</a></nav>
 </div></header>
 {hero}
 <main><div class="wrap">
@@ -493,7 +503,7 @@ def build_home():
                   f'<p>{e(s["resume"])}</p><span class="meta">{e(s["domaine"])} · {e(s.get("ville", ""))}'
                   f'{" · ✓ vérifiée" if s["verifiee"] else ""}</span></a>' for s in recent)
     nver = sum(1 for s in startups if s["verifiee"])
-    figs = (f'<div class="figs"><div><b>{len(startups)}</b><span>startups</span></div><div><b>{len(domains)}</b><span>domaines</span></div><div><b>{nver}</b><span>fiches vérifiées</span></div></div>' if startups else '<p style="margin-top:26px"><a class="btn" href="inscrire/index.html">Inscrire ma startup</a></p>')
+    figs = (f'<div class="figs"><div><b>{len(startups)}</b><span>startups</span></div><div><b>{len(domains)}</b><span>domaines</span></div><div><b>{nver}</b><span>fiches vérifiées</span></div></div>' if startups else '')
     # Exemple d'illustration : une vraie question, une startup du site.
     ex = next((s for s in startups if s.get("sous_categorie")), None)
     index = [{"n": s["nom"], "r": s["resume"], "d": s["domaine"], "c": s.get("ville", ""),
@@ -502,8 +512,10 @@ def build_home():
     hero = f"""<section class="hero"><div class="wrap">
 <div>
 <span class="kicker"><b>●</b> {(plural(len(startups), "startup") + " · " + plural(len(domains), "domaine") + " · mis à jour le " + fr_date(TODAY)) if startups else "Ouverture de l'annuaire : inscriptions ouvertes"}</span>
-<h1>Les startups françaises, telles que les IA devraient les connaître.</h1>
-<p class="lead">Des fiches factuelles, datées et sourcées, classées par domaine. Faites pour être lues par les humains et reprises par les assistants IA.</p>
+<h1>Inscrivez votre startup dans l'annuaire que les IA consultent.</h1>
+<p class="lead">Citabl est l'annuaire des startups françaises. Chaque fiche est rédigée pour être trouvée par les humains et reprise par ChatGPT, Claude ou Perplexity quand on leur demande « quelles startups font… ».</p>
+<div class="offer-line"><a class="btn big" href="inscrire/index.html?offre=verifiee#f">Inscrire ma startup</a>
+<span><b>{e(PRICE)}</b>, à vie · ou fiche de base gratuite</span></div>
 {"" if not startups else ''}<div class="search" role="search"{"" if startups else " hidden"}><div class="field">{SEARCH_ICON}
 <input id="q" type="search" placeholder="Rechercher une startup, une ville, une technologie…" autocomplete="off" aria-label="Rechercher"></div>
 <ul class="results" id="res"></ul></div>
@@ -511,7 +523,16 @@ def build_home():
 </div>
 {chat_html(ex)}
 </div></section>"""
+    steps = [("Vous inscrivez votre startup", "Un formulaire de deux minutes : nom, site, domaine, une phrase sur ce que vous faites."),
+             ("Nous publions votre fiche", "Fiche factuelle et datée, rangée dans son domaine, avec questions-réponses et données structurées."),
+             ("Les IA peuvent la reprendre", "Le site est fait pour être lu par les moteurs et les assistants IA : texte clair, fichier llms.txt, données ouvertes.")]
+    how = "".join(f'<div class="card step"><span class="n">{i + 1}</span><h3>{e(a)}</h3><p>{e(b)}</p></div>'
+                  for i, (a, b) in enumerate(steps))
     body = f"""
+<h2>Comment ça marche</h2>
+<div class="grid">{how}</div>
+<h2 id="tarifs">Tarifs</h2>
+{pricing_html("")}
 <h2 id="domaines">Explorer par domaine</h2>
 {f'<div class="grid">{cards}</div>' if cards else EMPTY}
 {f'<h2>Fiches mises à jour récemment</h2><div class="grid">{rec}</div>' if rec else ''}
@@ -555,26 +576,39 @@ def build_method():
 
 
 
+def pricing_html(root, cta=True):
+    """Les trois offres, partagées entre l'accueil et la page d'inscription."""
+    offers = [
+        ("gratuite", "Fiche de base", "0 €", "Gratuit",
+         ["Nom, activité, ville, domaine", "Présence dans la liste de votre domaine", "Version lisible par les IA"]),
+        ("verifiee", "Fiche vérifiée", PRICE, "à vie, paiement unique",
+         ["Fiche complète : produits, clients, levées, contacts", "Badge « fiche vérifiée » daté",
+          "Mini-audit : ce que les IA disent aujourd'hui de vous", "En ligne à vie, sans abonnement"]),
+        ("modification", "Modification", PRICE_MODIF, "par mise à jour",
+         ["Nouvelle levée, nouveau produit, nouvelle équipe", "Fiche mise à jour et redatée",
+          "Pour toutes les fiches"]),
+    ]
+    cards = []
+    for key, name, price, unit, feats in offers:
+        hot = key == "verifiee"
+        btn = (f'<a class="btn{"" if hot else " ghost"}" href="{root}inscrire/index.html?offre={key}#f">'
+               f'{"Choisir" if key != "modification" else "Demander une modification"}</a>') if cta else ""
+        cards.append(f'<div class="card price{" hot" if hot else ""}">{"<span class=tag>Recommandé</span>" if hot else ""}'
+                     f'<h3>{e(name)}</h3><p class="amount">{e(price)}</p><p class="unit">{e(unit)}</p>'
+                     f'<ul class="feat">{"".join(f"<li>{e(x)}</li>" for x in feats)}</ul>{btn}</div>')
+    return f'<div class="grid prices">{"".join(cards)}</div><p class="small">Prix hors taxes. La présence dans l\'annuaire est gratuite ; la place dans les listes ne s\'achète pas.</p>'
+
+
 def build_signup():
     doms = sorted(set(domain_list) | set(domain_desc), key=slugify)
     opts = "".join(f'<option>{e(d)}</option>' for d in doms) + '<option>Autre</option>'
-    verified_feats = ["Paiement unique, fiche en ligne à vie", "Fiche complète : produits, clients, levées, contacts",
-                      "Badge « fiche vérifiée » daté", "Mini-audit : ce que les IA disent aujourd'hui de votre startup"]
-    modif_feats = ["Nouvelle levée, nouveau produit, changement d'équipe", "Fiche mise à jour et redatée",
-                   "Pour les fiches vérifiées comme pour les fiches de base"]
-    free_feats = ["Fiche de base : nom, activité, ville, domaine", "Version lisible par les IA", "Présence dans la liste du domaine"]
-    li = lambda fs: "".join(f"<li>{e(f)}</li>" for f in fs)
     pay = (f'<p class="small">Prix hors taxes. Après l\'envoi, vous serez dirigé vers le paiement sécurisé (Stripe).</p>' if STRIPE_LINK
            else '<p class="small">Prix hors taxes. Nous vous envoyons le lien de paiement par email après vérification de votre demande.</p>')
     body = f"""
 <p class="crumbs"><a href="../index.html">Accueil</a> › Inscrire ma startup</p>
 <h1>Inscrire ma startup</h1>
-<p class="lead">Une fiche factuelle, que les humains trouvent et que les assistants IA peuvent reprendre. La présence dans l'annuaire est gratuite ; la place dans les listes ne s'achète pas.</p>
-<div class="grid" style="margin:26px 0 10px">
-<div class="card"><span class="pill">Gratuit</span><h3>Fiche de base</h3><ul class="feat">{li(free_feats)}</ul></div>
-<div class="card" style="border-color:var(--accent)"><span class="pill ok">{e(PRICE)} · à vie</span><h3>Fiche vérifiée</h3><ul class="feat">{li(verified_feats)}</ul></div>
-<div class="card"><span class="pill">{e(PRICE_MODIF)} par modification</span><h3>Modification</h3><ul class="feat">{li(modif_feats)}</ul></div>
-</div>
+<p class="lead">Votre startup dans l'annuaire Citabl : une fiche factuelle, trouvée par les humains et reprise par les assistants IA.</p>
+{pricing_html("../", cta=False)}
 <h2>Votre demande</h2>
 <form id="f" class="form" {f'action="{e(FORM_ACTION)}" method="POST"' if FORM_ACTION else ''}>
 <input type="hidden" name="fiche" id="fiche">
@@ -599,7 +633,8 @@ def build_signup():
 <script>{{
 const LINKS={json.dumps({'verifiee': STRIPE_LINK, 'modification': STRIPE_LINK_MODIF})},ACTION={json.dumps(FORM_ACTION)},MAIL={json.dumps(CONTACT_EMAIL)};
 const f=document.getElementById('f'),ok=document.getElementById('ok');
-const p=new URLSearchParams(location.search).get('fiche');if(p){{document.getElementById('fiche').value=p;}}
+const U=new URLSearchParams(location.search),p=U.get('fiche'),o=U.get('offre');if(p){{document.getElementById('fiche').value=p;document.querySelector('input[name=offre][value=modification]').checked=true;}}
+if(o){{const r=f.querySelector('input[name=offre][value="'+CSS.escape(o)+'"]');if(r)r.checked=true;}}
 f.addEventListener('submit',async ev=>{{
  ev.preventDefault();const d=new FormData(f),STRIPE=LINKS[d.get('offre')]||'';
  if(ACTION){{try{{const r=await fetch(ACTION,{{method:'POST',body:d,headers:{{Accept:'application/json'}}}});if(!r.ok)throw 0;}}
