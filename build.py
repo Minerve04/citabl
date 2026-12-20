@@ -25,8 +25,10 @@ SITE_URL = "https://citabl.fr"          # sans « / » final
 CONTACT_EMAIL = "contact@citabl.fr"
 TAGLINE = "L'annuaire des startups françaises, lisible par les humains et par les IA."
 DEMO = False                             # True affiche un bandeau « démonstration »
-PRICE = "149 € / an"                     # prix de la fiche vérifiée
-STRIPE_LINK = ""                         # lien de paiement Stripe (Payment Link), ex. https://buy.stripe.com/...
+PRICE = "39 € HT"                        # fiche vérifiée, paiement unique, à vie
+PRICE_MODIF = "9 € HT"                   # chaque modification ultérieure
+STRIPE_LINK = ""                         # lien de paiement Stripe de la fiche vérifiée (https://buy.stripe.com/...)
+STRIPE_LINK_MODIF = ""                   # lien de paiement Stripe d'une modification
 FORM_ACTION = ""                         # adresse d'envoi du formulaire (Formspree, Tally…). Vide = envoi par email
 # ---------------------------------------------------------------------------
 
@@ -556,26 +558,29 @@ def build_method():
 def build_signup():
     doms = sorted(set(domain_list) | set(domain_desc), key=slugify)
     opts = "".join(f'<option>{e(d)}</option>' for d in doms) + '<option>Autre</option>'
-    verified_feats = ["Fiche complète : produits, clients, levées, contacts", "Badge « fiche vérifiée » daté",
-                      "Mini-audit : ce que les IA disent aujourd'hui de votre startup", "Mises à jour pendant un an",
-                      "Statistiques de consultation"]
+    verified_feats = ["Paiement unique, fiche en ligne à vie", "Fiche complète : produits, clients, levées, contacts",
+                      "Badge « fiche vérifiée » daté", "Mini-audit : ce que les IA disent aujourd'hui de votre startup"]
+    modif_feats = ["Nouvelle levée, nouveau produit, changement d'équipe", "Fiche mise à jour et redatée",
+                   "Pour les fiches vérifiées comme pour les fiches de base"]
     free_feats = ["Fiche de base : nom, activité, ville, domaine", "Version lisible par les IA", "Présence dans la liste du domaine"]
     li = lambda fs: "".join(f"<li>{e(f)}</li>" for f in fs)
-    pay = (f'<p class="small">Après l\'envoi, vous serez dirigé vers le paiement sécurisé (Stripe).</p>' if STRIPE_LINK
-           else '<p class="small">Nous vous envoyons le lien de paiement par email après vérification de votre demande.</p>')
+    pay = (f'<p class="small">Prix hors taxes. Après l\'envoi, vous serez dirigé vers le paiement sécurisé (Stripe).</p>' if STRIPE_LINK
+           else '<p class="small">Prix hors taxes. Nous vous envoyons le lien de paiement par email après vérification de votre demande.</p>')
     body = f"""
 <p class="crumbs"><a href="../index.html">Accueil</a> › Inscrire ma startup</p>
 <h1>Inscrire ma startup</h1>
 <p class="lead">Une fiche factuelle, que les humains trouvent et que les assistants IA peuvent reprendre. La présence dans l'annuaire est gratuite ; la place dans les listes ne s'achète pas.</p>
 <div class="grid" style="margin:26px 0 10px">
 <div class="card"><span class="pill">Gratuit</span><h3>Fiche de base</h3><ul class="feat">{li(free_feats)}</ul></div>
-<div class="card" style="border-color:var(--accent)"><span class="pill ok">{e(PRICE)}</span><h3>Fiche vérifiée</h3><ul class="feat">{li(verified_feats)}</ul></div>
+<div class="card" style="border-color:var(--accent)"><span class="pill ok">{e(PRICE)} · à vie</span><h3>Fiche vérifiée</h3><ul class="feat">{li(verified_feats)}</ul></div>
+<div class="card"><span class="pill">{e(PRICE_MODIF)} par modification</span><h3>Modification</h3><ul class="feat">{li(modif_feats)}</ul></div>
 </div>
 <h2>Votre demande</h2>
 <form id="f" class="form" {f'action="{e(FORM_ACTION)}" method="POST"' if FORM_ACTION else ''}>
 <input type="hidden" name="fiche" id="fiche">
 <fieldset class="offer"><legend>Offre</legend>
-<label><input type="radio" name="offre" value="verifiee" checked> Fiche vérifiée · {e(PRICE)}</label>
+<label><input type="radio" name="offre" value="verifiee" checked> Fiche vérifiée · {e(PRICE)}, à vie</label>
+<label><input type="radio" name="offre" value="modification"> Modifier ma fiche · {e(PRICE_MODIF)}</label>
 <label><input type="radio" name="offre" value="gratuite"> Fiche de base · gratuite</label></fieldset>
 <div class="two">
 <label>Nom de la startup<input id="nom" name="nom" required autocomplete="organization"></label>
@@ -592,14 +597,14 @@ def build_signup():
 <p id="ok" class="claim" hidden></p>
 </form>
 <script>{{
-const STRIPE={json.dumps(STRIPE_LINK)},ACTION={json.dumps(FORM_ACTION)},MAIL={json.dumps(CONTACT_EMAIL)};
+const LINKS={json.dumps({'verifiee': STRIPE_LINK, 'modification': STRIPE_LINK_MODIF})},ACTION={json.dumps(FORM_ACTION)},MAIL={json.dumps(CONTACT_EMAIL)};
 const f=document.getElementById('f'),ok=document.getElementById('ok');
 const p=new URLSearchParams(location.search).get('fiche');if(p){{document.getElementById('fiche').value=p;}}
 f.addEventListener('submit',async ev=>{{
- ev.preventDefault();const d=new FormData(f),ver=d.get('offre')==='verifiee';
+ ev.preventDefault();const d=new FormData(f),STRIPE=LINKS[d.get('offre')]||'';
  if(ACTION){{try{{const r=await fetch(ACTION,{{method:'POST',body:d,headers:{{Accept:'application/json'}}}});if(!r.ok)throw 0;}}
   catch(_){{ok.hidden=false;ok.textContent="L'envoi n'a pas abouti. Écrivez-nous à "+MAIL+".";return;}}
-  if(ver&&STRIPE){{location.href=STRIPE+(STRIPE.includes('?')?'&':'?')+'prefilled_email='+encodeURIComponent(d.get('email')||'');return;}}
+  if(STRIPE){{location.href=STRIPE+(STRIPE.includes('?')?'&':'?')+'prefilled_email='+encodeURIComponent(d.get('email')||'');return;}}
   f.reset();ok.hidden=false;ok.textContent="Merci, votre demande est bien reçue. Nous revenons vers vous sous 48 h.";return;}}
  const body=[...d.entries()].filter(([k])=>k!=='accord').map(([k,v])=>k+' : '+v).join('\n');
  location.href='mailto:'+MAIL+'?subject='+encodeURIComponent('Inscription '+(d.get('nom')||''))+'&body='+encodeURIComponent(body);
