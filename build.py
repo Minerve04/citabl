@@ -27,8 +27,8 @@ TAGLINE = "L'annuaire des startups françaises, lisible par les humains et par l
 DEMO = False                             # True affiche un bandeau « démonstration »
 PRICE = "39 € HT"                        # fiche vérifiée, paiement unique, à vie
 PRICE_MODIF = "9 € HT"                   # chaque modification ultérieure
-STRIPE_LINK = ""                         # lien de paiement Stripe de la fiche vérifiée (https://buy.stripe.com/...)
-STRIPE_LINK_MODIF = ""                   # lien de paiement Stripe d'une modification
+STRIPE_LINK = "https://buy.stripe.com/fZu9AS41FerTddy3yu73G04"  # fiche vérifiée
+STRIPE_LINK_MODIF = "https://buy.stripe.com/8x24gy55J0B30qMd9473G05"  # modification
 FORM_ACTION = ""                         # adresse d'envoi du formulaire (Formspree, Tally…). Vide = envoi par email
 # ---------------------------------------------------------------------------
 
@@ -602,7 +602,7 @@ def pricing_html(root, cta=True):
 def build_signup():
     doms = sorted(set(domain_list) | set(domain_desc), key=slugify)
     opts = "".join(f'<option>{e(d)}</option>' for d in doms) + '<option>Autre</option>'
-    pay = (f'<p class="small">Prix hors taxes. Après l\'envoi, vous serez dirigé vers le paiement sécurisé (Stripe).</p>' if STRIPE_LINK
+    pay = ('<p class="small" id="note">Prix hors taxes, TVA ajoutée au paiement. Le nom, le site et la description de votre startup vous sont demandés sur la page de paiement sécurisée (Stripe).</p>' if STRIPE_LINK
            else '<p class="small">Prix hors taxes. Nous vous envoyons le lien de paiement par email après vérification de votre demande.</p>')
     body = f"""
 <p class="crumbs"><a href="../index.html">Accueil</a> › Inscrire ma startup</p>
@@ -616,17 +616,17 @@ def build_signup():
 <label><input type="radio" name="offre" value="verifiee" checked> Fiche vérifiée · {e(PRICE)}, à vie</label>
 <label><input type="radio" name="offre" value="modification"> Modifier ma fiche · {e(PRICE_MODIF)}</label>
 <label><input type="radio" name="offre" value="gratuite"> Fiche de base · gratuite</label></fieldset>
-<div class="two">
+<div class="two details">
 <label>Nom de la startup<input id="nom" name="nom" required autocomplete="organization"></label>
 <label>Site web<input id="site" name="site" type="url" placeholder="https://" required></label>
 <label>Votre nom<input id="contact" name="contact" required autocomplete="name"></label>
-<label>Email professionnel<input id="email" name="email" type="email" required autocomplete="email"></label>
 <label>Domaine<select id="domaine" name="domaine">{opts}</select></label>
 <label>Ville<input id="ville" name="ville" autocomplete="address-level2"></label>
 </div>
-<label>En une phrase, que fait votre startup ?<textarea id="resume" name="resume" rows="3" maxlength="280" required placeholder="[Nom] conçoit… pour…"></textarea></label>
+<label class="details">En une phrase, que fait votre startup ?<textarea id="resume" name="resume" rows="3" maxlength="280" required placeholder="[Nom] conçoit… pour…"></textarea></label>
+<label>Email professionnel<input id="email" name="email" type="email" required autocomplete="email"></label>
 <label class="check"><input type="checkbox" name="accord" required> J'accepte que ces informations soient publiées sur {SITE_NAME} et utilisées pour me recontacter au sujet de ma fiche.</label>
-<button class="btn" type="submit">Envoyer ma demande</button>
+<button class="btn" id="go" type="submit">Envoyer ma demande</button>
 {pay}
 <p id="ok" class="claim" hidden></p>
 </form>
@@ -635,13 +635,20 @@ const LINKS={json.dumps({'verifiee': STRIPE_LINK, 'modification': STRIPE_LINK_MO
 const f=document.getElementById('f'),ok=document.getElementById('ok');
 const U=new URLSearchParams(location.search),p=U.get('fiche'),o=U.get('offre');if(p){{document.getElementById('fiche').value=p;document.querySelector('input[name=offre][value=modification]').checked=true;}}
 if(o){{const r=f.querySelector('input[name=offre][value="'+CSS.escape(o)+'"]');if(r)r.checked=true;}}
+// Offre payante : Stripe demande lui-même les informations de la fiche, on ne garde ici que l'email et l'accord.
+const pay=()=>LINKS[new FormData(f).get('offre')]||'',note=document.getElementById('note');
+function sync(){{const on=!!pay();
+ f.querySelectorAll('.details').forEach(b=>{{b.hidden=on;b.querySelectorAll('input,select,textarea').forEach(i=>i.disabled=on);}});
+ document.getElementById('go').textContent=on?'Continuer vers le paiement':'Envoyer ma demande';if(note)note.hidden=!on;ok.hidden=true;}}
+f.addEventListener('change',sync);sync();
 f.addEventListener('submit',async ev=>{{
- ev.preventDefault();const d=new FormData(f),STRIPE=LINKS[d.get('offre')]||'';
+ ev.preventDefault();const d=new FormData(f),STRIPE=pay();
+ if(STRIPE){{const q=new URLSearchParams({{prefilled_email:d.get('email')}}),ref=(d.get('fiche')||'').replace(/[^\\w-]/g,'').slice(0,200);
+  if(ref)q.set('client_reference_id',ref);location.href=STRIPE+'?'+q;return;}}
  if(ACTION){{try{{const r=await fetch(ACTION,{{method:'POST',body:d,headers:{{Accept:'application/json'}}}});if(!r.ok)throw 0;}}
   catch(_){{ok.hidden=false;ok.textContent="L'envoi n'a pas abouti. Écrivez-nous à "+MAIL+".";return;}}
-  if(STRIPE){{location.href=STRIPE+(STRIPE.includes('?')?'&':'?')+'prefilled_email='+encodeURIComponent(d.get('email')||'');return;}}
   f.reset();ok.hidden=false;ok.textContent="Merci, votre demande est bien reçue. Nous revenons vers vous sous 48 h.";return;}}
- const body=[...d.entries()].filter(([k])=>k!=='accord').map(([k,v])=>k+' : '+v).join('\n');
+ const body=[...d.entries()].filter(([k])=>k!=='accord').map(([k,v])=>k+' : '+v).join('\\n');
  location.href='mailto:'+MAIL+'?subject='+encodeURIComponent('Inscription '+(d.get('nom')||''))+'&body='+encodeURIComponent(body);
  ok.hidden=false;ok.textContent="Votre messagerie va s'ouvrir avec la demande pré-remplie. Sinon, écrivez-nous à "+MAIL+".";
 }});

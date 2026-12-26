@@ -12,8 +12,8 @@ Pour un gros import, ouvrez le fichier dans Excel ou Google Sheets, puis dépose
 
 ## Réglages (en haut de `build.py`)
 - `PRICE` (39 € HT, à vie) et `PRICE_MODIF` (9 € HT par modification).
-- `STRIPE_LINK` et `STRIPE_LINK_MODIF` : vos liens de paiement Stripe. Une fois renseignés, le formulaire redirige vers le bon paiement.
-- `FORM_ACTION` : adresse d'un service de formulaire (ex. Formspree). Vide = la demande part par email vers `CONTACT_EMAIL`.
+- `STRIPE_LINK` et `STRIPE_LINK_MODIF` : vos liens de paiement Stripe. Pour une offre payante, le formulaire redirige vers le bon paiement ; le nom, le site et la description sont saisis sur la page Stripe et se lisent dans le détail du paiement.
+- `FORM_ACTION` : adresse d'un service de formulaire (ex. Formspree). Ne sert qu'à la fiche gratuite. Vide = la demande part par email vers `CONTACT_EMAIL`.
 - `CONTACT_EMAIL`, `SITE_URL`, `DEMO`.
 
 ## Colonnes de startups.csv
