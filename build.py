@@ -29,6 +29,15 @@ PRICE = "39 € HT"                        # fiche vérifiée, paiement unique, 
 PRICE_MODIF = "9 € HT"                   # chaque modification ultérieure
 STRIPE_LINK = "https://buy.stripe.com/fZu9AS41FerTddy3yu73G04"  # fiche vérifiée
 STRIPE_LINK_MODIF = "https://buy.stripe.com/8x24gy55J0B30qMd9473G05"  # modification
+# Société qui édite le site et encaisse les paiements (pages légales)
+COMPANY = "MINERVE"
+COMPANY_FORM = "SAS au capital de 200 €"
+COMPANY_ADDRESS = "Bureau 326, 59 rue de Ponthieu, 75008 Paris"
+COMPANY_RCS = "RCS Paris 944 175 835"
+COMPANY_VAT = "FR59944175835"
+COMPANY_PHONE = ""                       # téléphone public, obligatoire dans les mentions légales
+PUBLISHER = "Thomas Valentin"            # directeur de la publication
+LEGAL_DATE = "26 décembre 2026"          # date de la dernière version des pages légales
 FORM_ACTION = ""                         # adresse d'envoi du formulaire (Formspree, Tally…). Vide = envoi par email
 # ---------------------------------------------------------------------------
 
@@ -124,7 +133,7 @@ h2{font-size:clamp(22px,2.6vw,28px);margin:2em 0 .7em}
 .top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--band) 92%,transparent);backdrop-filter:blur(10px);color:var(--bandink)}
 .top .wrap{display:flex;align-items:center;justify-content:space-between;height:62px;gap:16px}
 .logo{font-family:var(--display);font-weight:600;font-size:22px;text-decoration:none;display:flex;align-items:center;gap:8px}
-.logo i{width:12px;height:12px;border-radius:50%;background:var(--accent);display:inline-block}
+.logo svg{width:28px;height:28px;display:block}
 .top nav{display:flex;gap:6px;flex-wrap:wrap}
 .top nav a{text-decoration:none;font-size:15px;padding:8px 12px;border-radius:99px;opacity:.85}
 .top nav a:hover,.top nav a:focus-visible{background:#ffffff1a;opacity:1}
@@ -224,9 +233,16 @@ details p{margin:0;padding:0 18px 16px;color:var(--muted)}
 footer{background:var(--band);color:#9dbcc7;font-size:14px;padding:34px 0}
 footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 footer a{color:#e3f3f8}
+footer nav{flex-basis:100%;display:flex;gap:18px;flex-wrap:wrap}
+.legal{max-width:760px}.legal h2{font-size:21px;margin:1.8em 0 .4em}.legal p,.legal ul{margin:.5em 0}.legal a{overflow-wrap:anywhere}
 @media(max-width:900px){.hero .wrap,.cols{grid-template-columns:minmax(0,1fr)}.facts{position:static}.chat{max-width:520px}}
 @media(max-width:600px){.top nav a:not(.navbtn){display:none}.hero{padding:36px 0 44px}}
 """
+
+# Le logo : un C dont l'ouverture tient un point, la source citée.
+LOGO_SHAPES = ('<path d="M44.7 21.3A18 18 0 1 0 44.7 46.7" fill="none" stroke="#e3f3f8" stroke-width="8" '
+               'stroke-linecap="round"/><circle cx="46" cy="34" r="6" fill="#ff2e7e"/>')
+LOGO = f'<svg viewBox="10 10 46 48" aria-hidden="true">{LOGO_SHAPES}</svg>'
 
 SEARCH_ICON = ('<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4a6470" stroke-width="2.2" '
                'stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>')
@@ -249,6 +265,7 @@ def page(depth, title, description, path, body, jsonld, md_path=None, hero=""):
 <title>{e(title)}</title>
 <meta name="description" content="{e(description)}">
 <link rel="canonical" href="{SITE_URL}/{path}">
+<link rel="icon" href="{root}logo.svg" type="image/svg+xml">
 {alt}
 {FONTS}
 <link rel="stylesheet" href="{root}style.css">
@@ -256,7 +273,7 @@ def page(depth, title, description, path, body, jsonld, md_path=None, hero=""):
 </head><body>
 {demo}
 <header class="top"><div class="wrap">
-<a class="logo" href="{root}index.html"><i></i>{SITE_NAME}</a>
+<a class="logo" href="{root}index.html">{LOGO}{SITE_NAME}</a>
 <nav><a href="{root}index.html#domaines">Domaines</a><a href="{root}index.html#tarifs">Tarifs</a><a href="{root}methode/index.html">Méthode</a><a href="{root}llms.txt">Pour les IA</a><a class="navbtn" href="{root}inscrire/index.html">Inscrire ma startup</a></nav>
 </div></header>
 {hero}
@@ -264,7 +281,8 @@ def page(depth, title, description, path, body, jsonld, md_path=None, hero=""):
 {body}
 </div></main>
 <footer><div class="wrap"><span><b style="color:#e3f3f8">{SITE_NAME}</b> · {e(TAGLINE)}</span>
-<span>Classements alphabétiques, jamais payants · <a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a></span></div></footer>
+<span>Classements alphabétiques, jamais payants · <a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a></span>
+<nav aria-label="Informations légales"><a href="{root}mentions-legales/index.html">Mentions légales</a><a href="{root}cgv/index.html">CGV</a><a href="{root}confidentialite/index.html">Confidentialité</a></nav></div></footer>
 </body></html>"""
 
 
@@ -625,7 +643,7 @@ def build_signup():
 </div>
 <label class="details">En une phrase, que fait votre startup ?<textarea id="resume" name="resume" rows="3" maxlength="280" required placeholder="[Nom] conçoit… pour…"></textarea></label>
 <label>Email professionnel<input id="email" name="email" type="email" required autocomplete="email"></label>
-<label class="check"><input type="checkbox" name="accord" required> J'accepte que ces informations soient publiées sur {SITE_NAME} et utilisées pour me recontacter au sujet de ma fiche.</label>
+<label class="check"><input type="checkbox" name="accord" required> <span>J'accepte les <a href="../cgv/index.html" target="_blank">conditions générales de vente</a>. Les informations de ma startup seront publiées sur {SITE_NAME}, comme l'explique la <a href="../confidentialite/index.html" target="_blank">politique de confidentialité</a>.</span></label>
 <button class="btn" id="go" type="submit">Envoyer ma demande</button>
 {pay}
 <p id="ok" class="claim" hidden></p>
@@ -659,6 +677,84 @@ f.addEventListener('submit',async ev=>{{
                                       "inscrire/", body, []))
 
 
+# ---------------------------------------------------------- PAGES LÉGALES --
+def build_legal():
+    mail = f'<a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a>'
+    seller = f"{COMPANY}, {COMPANY_FORM}, {COMPANY_ADDRESS}, {COMPANY_RCS}, TVA {COMPANY_VAT}"
+    phone = f"<br>Téléphone : {e(COMPANY_PHONE)}" if COMPANY_PHONE else ""
+
+    def legal(slug, title, description, content):
+        body = (f'<p class="crumbs"><a href="../index.html">Accueil</a> › {title}</p><h1>{title}</h1>'
+                f'<div class="legal">{content}<p class="small">Dernière mise à jour : {LEGAL_DATE}.</p></div>')
+        write(f"{slug}/index.html", page(1, f"{title} · {SITE_NAME}", description, f"{slug}/", body, []))
+
+    legal("mentions-legales", "Mentions légales", f"Éditeur et hébergeur du site {SITE_NAME}.", f"""
+<h2>Éditeur</h2>
+<p>{SITE_NAME} est édité par {COMPANY}, {COMPANY_FORM}.<br>Siège social : {COMPANY_ADDRESS}<br>{COMPANY_RCS}<br>
+TVA intracommunautaire : {COMPANY_VAT}<br>Email : {mail}{phone}</p>
+<p>Directeur de la publication : {PUBLISHER}.</p>
+<h2>Hébergeur</h2>
+<p>GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis. Contact : <a href="https://support.github.com">support.github.com</a>.</p>
+<h2>Signaler une erreur</h2>
+<p>Pour corriger ou retirer une information vous concernant, écrivez à {mail}. La correction d'une erreur est gratuite.</p>""")
+
+    legal("cgv", "Conditions générales de vente", f"Conditions des services payants de {SITE_NAME}.", f"""
+<h2>1. Vendeur et clients</h2>
+<p>Les services sont vendus par {seller}, sous le nom {SITE_NAME}. Contact : {mail}.</p>
+<p>Ils sont réservés aux professionnels qui agissent pour les besoins de leur activité. La personne qui commande déclare pouvoir engager l'entreprise concernée.</p>
+<h2>2. Services et prix</h2>
+<ul><li><b>Fiche de base</b> : gratuite.</li>
+<li><b>Fiche vérifiée</b> : {e(PRICE)}, en un seul paiement. Elle comprend la fiche complète, le badge « vérifiée » daté et un mini-audit de ce que les assistants IA disent de l'entreprise au moment de la commande.</li>
+<li><b>Modification</b> : {e(PRICE_MODIF)} par demande de mise à jour d'une fiche.</li></ul>
+<p>Les prix sont hors taxes. La TVA applicable s'ajoute au moment du paiement. Le prix dû est celui affiché le jour de la commande. Aucun escompte n'est accordé.</p>
+<h2>3. Commande et paiement</h2>
+<p>La commande est ferme une fois le paiement accepté. Le paiement est comptant, en ligne, par l'intermédiaire de Stripe. {SITE_NAME} n'a jamais accès au numéro de carte.</p>
+<p>Si une somme restait due après son échéance, des pénalités seraient exigibles sans rappel au taux de trois fois l'intérêt légal, avec une indemnité forfaitaire de recouvrement de 40 €.</p>
+<h2>4. Réalisation</h2>
+<p>Le client fournit des informations exactes et répond aux questions utiles à la rédaction. La fiche ou la modification est mise en ligne dans les 10 jours ouvrés suivant la réception de tous les éléments nécessaires.</p>
+<h2>5. Durée de publication</h2>
+<p>« À vie » signifie que la fiche vérifiée reste en ligne sans autre paiement tant que l'annuaire {SITE_NAME} est exploité. Si l'annuaire devait fermer, les clients seraient prévenus par email au moins 30 jours avant.</p>
+<h2>6. Refus et remboursement</h2>
+<p>{SITE_NAME} peut refuser une fiche inexacte, trompeuse, illicite ou sans rapport avec l'annuaire. Si le refus intervient avant la mise en ligne, le client est intégralement remboursé. Il l'est aussi si le service n'est pas réalisé dans le délai prévu et que le client renonce à sa commande.</p>
+<p>Une fois la fiche ou la modification en ligne, le paiement n'est plus remboursable. Une erreur commise par {SITE_NAME} est corrigée gratuitement.</p>
+<h2>7. Ce que le service ne garantit pas</h2>
+<p>Les fiches sont conçues pour être lues facilement par les moteurs de recherche et les assistants IA. Ces outils décident seuls de leurs réponses : {SITE_NAME} ne garantit ni citation, ni classement, ni trafic, ni chiffre d'affaires. Le paiement ne modifie pas l'ordre des listes, qui est alphabétique.</p>
+<h2>8. Contenus</h2>
+<p>Le client garantit qu'il a le droit d'utiliser les textes, noms et marques qu'il transmet. Il autorise leur publication sur {SITE_NAME} et dans ses fichiers ouverts, tant que la fiche est en ligne.</p>
+<h2>9. Responsabilité</h2>
+<p>La responsabilité de {COMPANY} est limitée aux dommages directs et au montant payé pour le service concerné, sauf faute lourde ou intentionnelle et sauf lorsque la loi interdit cette limite. Aucune partie n'est responsable d'un manquement dû à un cas de force majeure.</p>
+<h2>10. Données personnelles</h2>
+<p>Elles sont traitées selon la <a href="../confidentialite/index.html">politique de confidentialité</a>.</p>
+<h2>11. Droit applicable</h2>
+<p>Ces conditions sont soumises au droit français. En cas de désaccord, les parties cherchent d'abord une solution amiable. À défaut, les tribunaux de Paris sont compétents.</p>""")
+
+    legal("confidentialite", "Politique de confidentialité", f"Comment {SITE_NAME} traite les données personnelles.", f"""
+<h2>Responsable du traitement</h2>
+<p>{seller}. Contact : {mail}.</p>
+<h2>Données, objectifs et bases légales</h2>
+<ul><li><b>Demandes et commandes</b> (nom, email, entreprise, informations de la fiche) : traiter la demande et fournir le service. Base : contrat ou mesures préalables au contrat.</li>
+<li><b>Paiement et facturation</b> (coordonnées de facturation, numéro de TVA, historique) : encaisser et tenir la comptabilité. Base : contrat et obligation légale.</li>
+<li><b>Fiches de l'annuaire</b> (nom des fondateurs, fonction, liens professionnels) : informer sur les startups françaises. Base : intérêt légitime. Ces données viennent de l'entreprise elle-même ou de sources publiques, comme les registres INSEE et RNE, le site de l'entreprise, ses communiqués et la presse. Les sources sont indiquées sur la fiche.</li>
+<li><b>Données techniques</b> (adresse IP) : afficher le site et assurer sa sécurité. Base : intérêt légitime.</li></ul>
+<p>L'email et les informations demandées comme obligatoires sont nécessaires pour traiter la demande. Aucune donnée n'est vendue.</p>
+<h2>Des fiches publiques, lisibles par les IA</h2>
+<p>Les fiches sont publiques et proposées dans des formats ouverts. Des moteurs de recherche et des assistants IA peuvent donc les consulter et les reprendre. Après une suppression, {SITE_NAME} retire l'information de son site, mais ne contrôle pas les copies déjà faites par ces tiers.</p>
+<h2>Destinataires</h2>
+<ul><li><b>{COMPANY}</b>, pour la gestion de l'annuaire.</li>
+<li><b>Stripe</b>, pour le paiement.</li>
+<li><b>GitHub</b>, qui héberge le site et enregistre l'adresse IP des visiteurs pour des raisons de sécurité.</li>
+<li><b>Google Fonts</b>, qui fournit les polices et reçoit l'adresse IP du visiteur.</li>
+<li><b>OVHcloud</b>, pour la messagerie.</li></ul>
+<p>Certains de ces prestataires peuvent traiter des données hors de l'Union européenne, notamment aux États-Unis. Ces transferts s'appuient sur les garanties prévues par le RGPD, comme le cadre de protection des données UE-États-Unis ou les clauses contractuelles types.</p>
+<h2>Durées de conservation</h2>
+<ul><li>Demandes sans suite : 3 ans après le dernier contact.</li><li>Commandes et factures : 10 ans, durée légale comptable.</li>
+<li>Fiches : tant qu'elles sont en ligne, ou jusqu'à une demande de retrait justifiée.</li></ul>
+<h2>Vos droits</h2>
+<p>Vous pouvez demander l'accès à vos données, leur rectification, leur effacement, leur limitation ou leur portabilité, et vous opposer à leur traitement. Écrivez à {mail} : nous répondons sous un mois. Vous pouvez aussi déposer une réclamation auprès de la <a href="https://www.cnil.fr">CNIL</a>.</p>
+<h2>Cookies</h2>
+<p>{SITE_NAME} ne dépose aucun cookie et n'utilise aucun outil de mesure d'audience. La page de paiement est gérée par Stripe, qui applique sa <a href="https://stripe.com/fr/privacy">propre politique</a>.</p>""")
+
+
 # ------------------------------------------------------------ FICHIERS IA --
 def build_ai_files():
     llms = [f"# {SITE_NAME}", "", f"> {TAGLINE}", "",
@@ -686,7 +782,7 @@ def build_ai_files():
     write("data/startups.json", json.dumps({"source": SITE_NAME, "mis_a_jour": TODAY, "startups": data},
                                            ensure_ascii=False, indent=2))
 
-    urls = [""] + ["methode/"] + [f"domaines/{slugify(d)}/" for d in domain_list] + \
+    urls = [""] + ["methode/", "inscrire/", "mentions-legales/", "cgv/", "confidentialite/"] + [f"domaines/{slugify(d)}/" for d in domain_list] + \
            [f"startups/{s['slug']}/" for s in startups]
     write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n'
           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
@@ -713,6 +809,8 @@ if __name__ == "__main__":
     build_home()
     build_method()
     build_signup()
+    build_legal()
+    write("logo.svg", f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 68 68"><rect width="68" height="68" rx="16" fill="#06222e"/>{LOGO_SHAPES}</svg>')
     build_ai_files()
     write("CNAME", SITE_URL.split("//")[-1] + "\n")
     write(".nojekyll", "")
